@@ -692,6 +692,11 @@ elseif(UNIX AND APPLE)
     set(MUJOCO_LIBRARY_FILENAME libmujoco.${MUJOCO_VERSION}.dylib)
     set(MUJOCO_BUILT_LIBRARY ${MUJOCO_BUILD_DIR}/lib/${MUJOCO_LIBRARY_FILENAME})
 endif()
+if(UNIX AND NOT APPLE)
+    # on Ubuntu 26.04 + mujoco 3.8.1, new compile error appeared:
+    # engine_print.c:484:12: error: assignment discards ‘const’ qualifier from pointer target type [-Werror=discarded-qualifiers]
+    set(MUJOCO_EXTRA_CMAKE_ARGS -DCMAKE_C_FLAGS="-Wno-error=discarded-qualifiers")
+endif()
 ExternalProject_Add(mujoco
     URL https://github.com/deepmind/mujoco/archive/refs/tags/${MUJOCO_VERSION}.tar.gz
     CMAKE_ARGS
@@ -700,9 +705,7 @@ ExternalProject_Add(mujoco
         -DMUJOCO_BUILD_SIMULATE=OFF
         -DMUJOCO_BUILD_TESTS=OFF
         -DMUJOCO_USE_SYSTEM_TINYXML2=ON
-	# on Ubuntu 26.04 + mujoco 3.8.1, new compile error appeared:
-	# engine_print.c:484:12: error: assignment discards ‘const’ qualifier from pointer target type [-Werror=discarded-qualifiers]
-	-DCMAKE_C_FLAGS="-Wno-error=discarded-qualifiers"
+        ${MUJOCO_EXTRA_CMAKE_ARGS}
     BUILD_COMMAND ${CMAKE_COMMAND} --build ${MUJOCO_BUILD_DIR} --config Release
     INSTALL_COMMAND ""
 )
